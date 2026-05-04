@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoodFinch Solar – Performance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080f1a;
+  --bg2: rgba(11,18,32,0.85);
+  --surface: rgba(16,26,44,0.72);
+  --surface2: rgba(22,36,60,0.65);
+  --surface3: rgba(30,48,80,0.5);
+  --glass: rgba(255,255,255,0.04);
+  --glass-hover: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8f0fe;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --green: #22d47a;
+  --green2: #16a34a;
+  --green-dim: rgba(34,212,122,0.1);
+  --green-glow: rgba(34,212,122,0.25);
+  --blue: #4f9cf9;
+  --blue-dim: rgba(79,156,249,0.1);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251,191,36,0.1);
+  --red: #f87171;
+  --red-dim: rgba(248,113,113,0.1);
+  --purple: #a78bfa;
+  --teal: #2dd4bf;
+  --sidebar-w: 240px;
+  --topbar-h: 58px;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(34,212,122,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(79,156,249,0.05) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 60% at 50% 50%, rgba(8,15,26,0) 0%, rgba(8,15,26,0.8) 100%);
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  height: var(--topbar-h);
+  background: rgba(8,15,26,0.88);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px 0 20px;
+}
+.logo-area { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--green), #0ea472);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700;
+  box-shadow: 0 0 20px rgba(34,212,122,0.3);
+}
+.logo-name { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+.logo-sub { font-size: 10px; color: var(--text3); margin-top: 1px; letter-spacing: 0.5px; text-transform: uppercase; }
+.topbar-center { display: flex; align-items: center; gap: 16px; }
+.topbar-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; color: var(--text); }
+.topbar-sub { font-size: 10px; color: var(--text3); letter-spacing: 0.3px; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.period-tag {
+  background: var(--green-dim); border: 1px solid rgba(34,212,122,0.25);
+  color: var(--green); padding: 4px 12px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+}
+.refresh-tag { font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 5px; }
+.refresh-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  position: fixed; top: var(--topbar-h); left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: rgba(8,15,26,0.82);
+  backdrop-filter: blur(24px);
+  border-right: 1px solid var(--border);
+  z-index: 100; overflow-y: auto; padding: 18px 14px 24px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+
+.sidebar-section-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--text3);
+  padding: 0 4px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sidebar-section-label span { font-size: 12px; }
+
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.filter-label { font-size: 10px; color: var(--text2); font-weight: 600; padding: 0 2px; margin-bottom: 2px; letter-spacing: 0.3px; }
+.filter-select, .filter-input {
+  width: 100%; background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  color: var(--text); font-size: 11px; font-family: inherit;
+  padding: 7px 10px;
+  outline: none; cursor: pointer; transition: border-color 0.2s;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+.filter-select:focus, .filter-input:focus { border-color: var(--green); }
+.filter-input { background-image: none; }
+
+.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+/* ALERTS */
+.alert-list { display: flex; flex-direction: column; gap: 7px; }
+.alert-item {
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border-left: 3px solid; font-size: 11px;
+  background: var(--glass); transition: background 0.2s;
+  cursor: pointer;
+}
+.alert-item:hover { background: var(--glass-hover); }
+.alert-item.red { border-color: var(--red); background: rgba(248,113,113,0.06); }
+.alert-item.amber { border-color: var(--amber); background: rgba(251,191,36,0.06); }
+.alert-item.green { border-color: var(--green); background: rgba(34,212,122,0.06); }
+.alert-title { font-weight: 700; display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.alert-item.red .alert-title { color: var(--red); }
+.alert-item.amber .alert-title { color: var(--amber); }
+.alert-item.green .alert-title { color: var(--green); }
+.alert-body { color: var(--text2); margin-top: 3px; line-height: 1.4; font-size: 10px; }
+
+/* OVERALL STATUS */
+.overall-status {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.status-circle {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.status-circle.good { background: var(--green-dim); border: 2px solid var(--green); box-shadow: 0 0 12px var(--green-glow); }
+.status-circle.warn { background: var(--amber-dim); border: 2px solid var(--amber); }
+.status-circle.bad { background: var(--red-dim); border: 2px solid var(--red); }
+.status-text .label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+.status-text .value { font-size: 14px; font-weight: 700; }
+.status-text .value.good { color: var(--green); }
+
+/* ── MAIN CONTENT ── */
+.main {
+  margin-top: var(--topbar-h);
+  margin-left: var(--sidebar-w);
+  padding: 20px 22px 32px;
+  min-height: calc(100vh - var(--topbar-h));
+}
+
+/* ── SECTION TITLE ── */
+.section-title {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--text3); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* ── KPI GRID ── */
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  cursor: default;
+}
+.kpi-card:hover { transform: translateY(-2px); border-color: var(--border2); box-shadow: 0 8px 32px rgba(0,0,0,0.35); }
+.kpi-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius: var(--radius) var(--radius) 0 0;
+}
+.kpi-card.c-green::before { background: linear-gradient(90deg,var(--green),#0ea472); }
+.kpi-card.c-blue::before { background: linear-gradient(90deg,var(--blue),#06b6d4); }
+.kpi-card.c-amber::before { background: linear-gradient(90deg,var(--amber),#f97316); }
+.kpi-card.c-purple::before { background: linear-gradient(90deg,var(--purple),#ec4899); }
+.kpi-card.c-red::before { background: linear-gradient(90deg,var(--red),#f97316); }
+.kpi-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+.kpi-lbl { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text3); }
+.kpi-ico { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.kpi-ico.c-green{background:var(--green-dim);} .kpi-ico.c-blue{background:var(--blue-dim);}
+.kpi-ico.c-amber{background:var(--amber-dim);} .kpi-ico.c-purple{background:rgba(167,139,250,0.12);}
+.kpi-ico.c-red{background:var(--red-dim);}
+.kpi-val { font-size:26px; font-weight:700; line-height:1; font-family:'JetBrains Mono',monospace; color:var(--text); }
+.kpi-val sup { font-size:12px; font-weight:500; color:var(--text2); vertical-align:super; }
+.kpi-delta { font-size:10px; margin-top:5px; display:flex; align-items:center; gap:4px; }
+.kpi-delta.up { color:var(--green); } .kpi-delta.flat { color:var(--amber); } .kpi-delta.dn { color:var(--red); }
+.kpi-sub { font-size:9px; color:var(--text3); margin-top:3px; }
+
+/* ── CHART GRID ── */
+.row-2 { display:grid; grid-template-columns:1.5fr 1fr; gap:14px; margin-bottom:14px; }
+.row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+.row-2b { display:grid; grid-template-columns:1.2fr 1fr; gap:14px; margin-bottom:14px; }
+
+.card {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.card-title { font-size:12px; font-weight:700; color:var(--text); letter-spacing:-0.1px; }
+.badge {
+  font-size:9px; font-weight:700; padding:3px 8px; border-radius:10px;
+  text-transform:uppercase; letter-spacing:0.4px;
+}
+.badge.green{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,212,122,0.25);}
+.badge.blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(79,156,249,0.25);}
+.badge.amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(251,191,36,0.25);}
+.badge.red{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,0.25);}
+
+.chart-wrap { position:relative; }
+
+/* ── STATS MINI ── */
+.mini-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+.mini-stat {
+  background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.mini-stat .lbl { font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:0.4px; }
+.mini-stat .val { font-size:18px; font-weight:700; font-family:'JetBrains Mono',monospace; margin-top:2px; }
+.mini-stat .sub { font-size:9px; color:var(--text3); }
+
+/* ── INVERTER TABLE ── */
+.inv-table { width:100%; border-collapse:collapse; font-size:11px; }
+.inv-table th {
+  padding:8px 10px; font-size:9px; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.5px; color:var(--text3); border-bottom:1px solid var(--border);
+  text-align:left;
+}
+.inv-table td { padding:9px 10px; border-bottom:1px solid var(--border); color:var(--text); }
+.inv-table tr:last-child td { border-bottom:none; }
+.inv-table tr:hover td { background:var(--glass-hover); }
+.pr-bar { display:flex; align-items:center; gap:6px; }
+.pr-track { flex:1; height:5px; background:var(--surface3); border-radius:3px; overflow:hidden; }
+.pr-fill { height:100%; border-radius:3px; transition:width 0.6s ease; }
+.sdot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:5px; }
+.sdot.good{background:var(--green);box-shadow:0 0 5px var(--green);}
+.sdot.warn{background:var(--amber);box-shadow:0 0 5px var(--amber);}
+.sdot.bad{background:var(--red);box-shadow:0 0 5px var(--red);}
+
+/* ── REGION BAR ── */
+.region-bar { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+.r-row { display:flex; align-items:center; gap:10px; }
+.r-lbl { font-size:11px; color:var(--text2); width:60px; flex-shrink:0; }
+.r-track { flex:1; height:10px; background:var(--surface3); border-radius:5px; overflow:hidden; }
+.r-fill { height:100%; border-radius:5px; transition:width 0.8s ease; }
+.r-val { font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text2); width:58px; text-align:right; flex-shrink:0; }
+
+/* ── PLANT SUMMARY TABLE ── */
+.plant-table { width:100%; border-collapse:collapse; font-size:11px; }
+.plant-table th {
+  padding:7px 10px; font-size:9px; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.5px; color:var(--text3); border-bottom:1px solid var(--border);
+  text-align:left;
+}
+.plant-table td { padding:8px 10px; border-bottom:1px solid var(--border); color:var(--text); }
+.plant-table tr:last-child td { border-bottom:none; }
+.plant-table tr:hover td { background:var(--glass-hover); }
+.plant-table tr.total-row td { font-weight:700; border-top:1px solid var(--border2); color:var(--text); }
+
+/* KEY METRICS BOTTOM */
+.key-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.km-item {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+  padding:14px; text-align:center;
+}
+.km-icon { font-size:22px; margin-bottom:6px; }
+.km-label { font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+.km-val { font-size:22px; font-weight:700; font-family:'JetBrains Mono',monospace; }
+.km-unit { font-size:10px; color:var(--text2); margin-top:2px; }
+
+/* ── LEGEND ── */
+.legend-row { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px; }
+.leg-item { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--text3); }
+.leg-dot { width:9px; height:9px; border-radius:50%; }
+
+/* ── FILTER BADGE ROW ── */
+.active-filters {
+  display:flex; gap:7px; flex-wrap:wrap; align-items:center;
+  margin-bottom:14px; min-height:24px;
+}
+.af-badge {
+  background:var(--surface2); border:1px solid var(--border2);
+  border-radius:20px; padding:3px 10px;
+  font-size:10px; color:var(--text2);
+  display:flex; align-items:center; gap:5px;
+}
+.af-badge.active { background:var(--green-dim); border-color:rgba(34,212,122,0.3); color:var(--green); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px;}
+
+/* ── ANIMATED ENTRY ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;} }
+.kpi-card { animation:fadeUp 0.4s ease both; }
+.kpi-card:nth-child(1){animation-delay:0.05s;} .kpi-card:nth-child(2){animation-delay:0.10s;}
+.kpi-card:nth-child(3){animation-delay:0.15s;} .kpi-card:nth-child(4){animation-delay:0.20s;}
+.kpi-card:nth-child(5){animation-delay:0.25s;}
+
+@media(max-width:1200px){
+  .kpi-grid{grid-template-columns:repeat(3,1fr);}
+  .row-2,.row-2b{grid-template-columns:1fr;}
+  .row-3{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo-area">
+    <div class="logo-icon">☀</div>
+    <div>
+      <div class="logo-name">GoodFinch Solar</div>
+      <div class="logo-sub">Performance Dashboard</div>
+    </div>
+  </div>
+  <div class="topbar-center">
+    <div>
+      <div class="topbar-title">SOLAR PLANT PERFORMANCE DASHBOARD</div>
+      <div class="topbar-sub">Real-time insights to maximize performance and reduce losses</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="period-tag">📅 March 2026</div>
+    <div class="refresh-tag"><div class="refresh-dot"></div> Last Refresh: just now</div>
+    <div style="font-size:10px;color:var(--text3);">May 3, 2026 &nbsp;|&nbsp; 10:30 AM</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+
+  <!-- FILTERS -->
+  <div>
+    <div class="sidebar-section-label"><span>⚙</span> Filters</div>
+    <div class="filter-group" style="gap:12px;">
+      <div>
+        <div class="filter-label">Date Range</div>
+        <div class="date-row">
+          <input type="date" class="filter-input" id="dateFrom" value="2026-03-01">
+          <input type="date" class="filter-input" id="dateTo" value="2026-03-31">
+        </div>
+      </div>
+      <div>
+        <div class="filter-label">Plant Name</div>
+        <select class="filter-select" id="filterPlant" onchange="applyFilters()">
+          <option value="All">All</option>
+          <option value="ASU Farmers">ASU Farmers</option>
+          <option value="Site A">Site A</option>
+          <option value="Site B">Site B</option>
+          <option value="Site C">Site C</option>
+        </select>
+      </div>
+      <div>
+        <div class="filter-label">Region</div>
+        <select class="filter-select" id="filterRegion" onchange="applyFilters()">
+          <option value="All">All</option>
+          <option value="North">North</option>
+          <option value="South">South</option>
+          <option value="East">East</option>
+          <option value="West">West</option>
+        </select>
+      </div>
+      <div>
+        <div class="filter-label">Inverter ID</div>
+        <select class="filter-select" id="filterInverter" onchange="applyFilters()">
+          <option value="All">All</option>
+          <option value="SatCon 100K #1">SatCon 100K #1</option>
+          <option value="SatCon 375K">SatCon 375K</option>
+          <option value="SatCon 100K #2">SatCon 100K #2</option>
+          <option value="PowerGate 100kW">PowerGate 100kW</option>
+          <option value="SatCon 100K #3">SatCon 100K #3</option>
+          <option value="SatCon 50K">SatCon 50K</option>
+          <option value="SMA 250kW">SMA 250kW</option>
+          <option value="Gen Meter">Gen Meter</option>
+          <option value="INV 01 #1">INV 01 #1</option>
+          <option value="INV 01 #2">INV 01 #2</option>
+          <option value="INV 01 #3">INV 01 #3</option>
+          <option value="SatCon 50K #2">SatCon 50K #2</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div>
+    <div class="sidebar-section-label"><span>🔔</span> Alerts</div>
+    <div class="alert-list">
+      <div class="alert-item red">
+        <div class="alert-title">⚠ Low PR Alert</div>
+        <div class="alert-body">Plant: SatCon 375K<br>PR is 44.9% (Below 75%)</div>
+      </div>
+      <div class="alert-item amber">
+        <div class="alert-title">⚠ Availability Alert</div>
+        <div class="alert-body">Plant: INV 01 units<br>Availability is 80% (Below 90%)</div>
+      </div>
+      <div class="alert-item red">
+        <div class="alert-title">🔴 High Downtime</div>
+        <div class="alert-body">INV 01 #1, #2, #3<br>Downtime 2 days each</div>
+      </div>
+      <div class="alert-item amber">
+        <div class="alert-title">⚡ PR Anomaly</div>
+        <div class="alert-body">Mar 12: PR dropped to 57.3%<br>Investigate irradiation data</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERALL STATUS -->
+  <div>
+    <div class="sidebar-section-label"><span>✦</span> Overall Status</div>
+    <div class="overall-status">
+      <div class="status-circle good">✓</div>
+      <div class="status-text">
+        <div class="label">System Status</div>
+        <div class="value good">GOOD</div>
+        <div style="font-size:9px;color:var(--text3);margin-top:2px;">9 of 12 inverters normal</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main" id="mainContent">
+
+  <!-- ACTIVE FILTERS -->
+  <div class="active-filters" id="activeFilters">
+    <span style="font-size:10px;color:var(--text3);">Active:</span>
+    <div class="af-badge active">All Plants</div>
+    <div class="af-badge active">All Regions</div>
+    <div class="af-badge active">All Inverters</div>
+    <div class="af-badge">March 2026</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="section-title">Key Performance Indicators</div>
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card c-green">
+      <div class="kpi-head"><div class="kpi-lbl">Total Generation</div><div class="kpi-ico c-green">⚡</div></div>
+      <div class="kpi-val" id="kpi-gen">163.28<sup>MWh</sup></div>
+      <div class="kpi-delta up">▲ 12.5% vs Last Month</div>
+      <div class="kpi-sub">12 inverters · 30 days</div>
+    </div>
+    <div class="kpi-card c-blue">
+      <div class="kpi-head"><div class="kpi-lbl">Performance Ratio</div><div class="kpi-ico c-blue">📈</div></div>
+      <div class="kpi-val" id="kpi-pr">78.4<sup>%</sup></div>
+      <div class="kpi-delta flat">▲ 6.3% vs Last Month</div>
+      <div class="kpi-sub">Target ≥80% · Range 57–83%</div>
+    </div>
+    <div class="kpi-card c-amber">
+      <div class="kpi-head"><div class="kpi-lbl">CUF / PLF</div><div class="kpi-ico c-amber">🌞</div></div>
+      <div class="kpi-val" id="kpi-cuf">18.14<sup>%</sup></div>
+      <div class="kpi-delta up">▲ Capacity Utilization</div>
+      <div class="kpi-sub">1,250 kW installed capacity</div>
+    </div>
+    <div class="kpi-card c-purple">
+      <div class="kpi-head"><div class="kpi-lbl">Availability</div><div class="kpi-ico c-purple">✅</div></div>
+      <div class="kpi-val" id="kpi-avail">95.2<sup>%</sup></div>
+      <div class="kpi-delta up">▲ 2.1% vs Last Month</div>
+      <div class="kpi-sub">6 downtime-days · INV 01</div>
+    </div>
+    <div class="kpi-card c-red">
+      <div class="kpi-head"><div class="kpi-lbl">Revenue Loss</div><div class="kpi-ico c-red">₹</div></div>
+      <div class="kpi-val" id="kpi-rev">₹2.34<sup>L</sup></div>
+      <div class="kpi-delta dn">▼ 15.4% vs Last Month</div>
+      <div class="kpi-sub">Curtailment + downtime loss</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="section-title">Generation & Performance Trends</div>
+  <div class="row-2">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Generation vs Expected Generation (kWh)</div>
+        <div class="badge green">March 2026</div>
+      </div>
+      <div class="chart-wrap" style="height:240px;"><canvas id="dailyGenChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">PR Trend (%)</div>
+        <div class="badge amber">Target ≥80%</div>
+      </div>
+      <div class="chart-wrap" style="height:240px;"><canvas id="prTrendChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="row-2b">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Inverter Performance (kWh)</div>
+        <div class="badge blue">All Inverters</div>
+      </div>
+      <div class="chart-wrap" style="height:250px;"><canvas id="invBarChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Downtime Distribution (hrs)</div>
+        <div class="badge amber">Availability</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;height:250px;">
+        <div style="flex:1;height:100%;position:relative;"><canvas id="downtimePieChart"></canvas></div>
+        <div style="width:120px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:10px;color:var(--text3);font-weight:700;margin-bottom:4px;">By Plant</div>
+          <div id="downtimeLegend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 3 -->
+  <div class="row-3">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Curtailment Loss Analysis</div>
+        <div class="badge red">Loss Tracking</div>
+      </div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="curtailChart"></canvas></div>
+      <div class="mini-stats">
+        <div class="mini-stat">
+          <div class="lbl">Estimated Loss</div>
+          <div class="val" style="color:var(--red);">~42.3</div>
+          <div class="sub">MWh this month</div>
+        </div>
+        <div class="mini-stat">
+          <div class="lbl">Avg Daily Loss</div>
+          <div class="val" style="color:var(--amber);">1.41</div>
+          <div class="sub">MWh / day</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Region-wise Generation (kWh)</div>
+        <div class="badge blue">By Region</div>
+      </div>
+      <div class="region-bar" id="regionBars" style="margin-top:12px;">
+      </div>
+      <div style="margin-top:18px;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div class="card-title" style="font-size:11px;">Key Metrics (Overall)</div>
+        </div>
+        <div class="key-metrics">
+          <div class="km-item">
+            <div class="km-icon">☀</div>
+            <div class="km-label">Avg Irradiance</div>
+            <div class="km-val" style="color:var(--green);font-size:16px;">5.21</div>
+            <div class="km-unit">kWh/m²</div>
+          </div>
+          <div class="km-item">
+            <div class="km-icon">🌡</div>
+            <div class="km-label">Avg Temperature</div>
+            <div class="km-val" style="color:var(--amber);font-size:16px;">32.4</div>
+            <div class="km-unit">°C</div>
+          </div>
+          <div class="km-item">
+            <div class="km-icon">⏱</div>
+            <div class="km-label">Total Downtime</div>
+            <div class="km-val" style="color:var(--red);font-size:16px;">6</div>
+            <div class="km-unit">days</div>
+          </div>
+          <div class="km-item">
+            <div class="km-icon">📅</div>
+            <div class="km-label">Total Days</div>
+            <div class="km-val" style="font-size:16px;">30</div>
+            <div class="km-unit">days</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Generation Share (Doughnut)</div>
+        <div class="badge blue">Contribution %</div>
+      </div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="pieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- PLANT PERFORMANCE SUMMARY TABLE -->
+  <div class="section-title">Plant Performance Summary</div>
+  <div class="row-2b" style="margin-bottom:14px;">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Plant Performance Summary</div>
+        <div class="badge green">4 Plants</div>
+      </div>
+      <table class="plant-table" id="plantSummaryTable">
+        <thead>
+          <tr>
+            <th>Plant Name</th>
+            <th>Total Gen (kWh)</th>
+            <th>PR (%)</th>
+            <th>Availability (%)</th>
+            <th>Downtime (days)</th>
+            <th>Revenue Loss (₹)</th>
+          </tr>
+        </thead>
+        <tbody id="plantSummaryBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Power vs Irradiation (Scatter)</div>
+        <div class="badge blue">Proxy Analysis</div>
+      </div>
+      <div class="legend-row">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--green);"></div>High PR ≥80%</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--amber);"></div>Mid PR 65-80%</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--red);"></div>Low PR &lt;65%</div>
+      </div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="scatterChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- INVERTER TABLE -->
+  <div class="section-title">Inverter Performance Summary</div>
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-head">
+      <div class="card-title">All Inverters — March 2026</div>
+      <div style="display:flex;gap:8px;">
+        <div class="badge green">12 Units</div>
+        <div class="badge blue">163.28 MWh Total</div>
+      </div>
+    </div>
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th>Inverter</th>
+          <th>Generation (kWh)</th>
+          <th>Avg Power (kW)</th>
+          <th>PR (%)</th>
+          <th>PR Bar</th>
+          <th>Downtime</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="invTableBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ───
+const DAILY = [
+  {date:"Mar 02",kwh:4947,pr:82.3},{date:"Mar 03",kwh:4660,pr:80.1},
+  {date:"Mar 04",kwh:4530,pr:82.2},{date:"Mar 05",kwh:5112,pr:83.2},
+  {date:"Mar 06",kwh:5288,pr:83.5},{date:"Mar 07",kwh:5318,pr:82.4},
+  {date:"Mar 08",kwh:5290,pr:82.9},{date:"Mar 09",kwh:5333,pr:81.2},
+  {date:"Mar 10",kwh:4479,pr:80.0},{date:"Mar 11",kwh:5583,pr:80.1},
+  {date:"Mar 12",kwh:5196,pr:57.3},{date:"Mar 13",kwh:5778,pr:81.1},
+  {date:"Mar 14",kwh:5793,pr:80.7},{date:"Mar 15",kwh:5238,pr:82.3},
+  {date:"Mar 16",kwh:5178,pr:79.3},{date:"Mar 17",kwh:6013,pr:80.6},
+  {date:"Mar 18",kwh:5741,pr:79.1},{date:"Mar 19",kwh:5579,pr:76.7},
+  {date:"Mar 20",kwh:5888,pr:76.8},{date:"Mar 21",kwh:5941,pr:75.7},
+  {date:"Mar 22",kwh:5672,pr:76.0},{date:"Mar 23",kwh:5409,pr:74.6},
+  {date:"Mar 24",kwh:6237,pr:78.2},{date:"Mar 25",kwh:5845,pr:77.5},
+  {date:"Mar 26",kwh:6105,pr:76.2},{date:"Mar 27",kwh:5379,pr:70.6},
+  {date:"Mar 28",kwh:5593,pr:79.3},{date:"Mar 29",kwh:5674,pr:78.2},
+  {date:"Mar 30",kwh:5597,pr:77.6},{date:"Mar 31",kwh:4882,pr:75.5}
+];
+
+const ALL_INVERTERS = [
+  {name:"SatCon 100K #1",  kwh:11937, avg_kw:31.0, pr:65.7, downtime:0, plant:"ASU Farmers", region:"North"},
+  {name:"SatCon 375K",     kwh:41028, avg_kw:57.1, pr:44.9, downtime:0, plant:"ASU Farmers", region:"North"},
+  {name:"SatCon 100K #2",  kwh:11834, avg_kw:30.4, pr:58.1, downtime:0, plant:"Site A",      region:"South"},
+  {name:"PowerGate 100kW", kwh:17684, avg_kw:45.5, pr:107.0,downtime:0, plant:"Site A",      region:"South"},
+  {name:"SatCon 100K #3",  kwh:14618, avg_kw:37.9, pr:81.5, downtime:0, plant:"Site B",      region:"East"},
+  {name:"SatCon 50K",      kwh:5700,  avg_kw:14.8, pr:90.0, downtime:0, plant:"Site B",      region:"East"},
+  {name:"SMA 250kW",       kwh:32770, avg_kw:46.2, pr:73.6, downtime:0, plant:"Site B",      region:"East"},
+  {name:"Gen Meter",       kwh:14673, avg_kw:20.4, pr:96.6, downtime:0, plant:"Site C",      region:"West"},
+  {name:"INV 01 #1",       kwh:1122,  avg_kw:3.2,  pr:81.0, downtime:2, plant:"Site C",      region:"West"},
+  {name:"INV 01 #2",       kwh:1127,  avg_kw:3.2,  pr:75.9, downtime:2, plant:"Site C",      region:"West"},
+  {name:"INV 01 #3",       kwh:1317,  avg_kw:3.7,  pr:86.4, downtime:2, plant:"Site C",      region:"West"},
+  {name:"SatCon 50K #2",   kwh:9468,  avg_kw:13.2, pr:84.2, downtime:0, plant:"ASU Farmers", region:"North"}
+];
+
+const PLANT_SUMMARY = [
+  {name:"ASU Farmers", kwh:62433, pr:87.3, avail:96.7, downtime:0,   revloss:68340},
+  {name:"Site A",      kwh:29518, pr:62.4, avail:89.1, downtime:0,   revloss:112350},
+  {name:"Site B",      kwh:53088, pr:78.6, avail:88.3, downtime:0,   revloss:39210},
+  {name:"Site C",      kwh:18239, pr:88.9, avail:97.6, downtime:6,   revloss:14660},
+];
+
+const REGIONS = [
+  {name:"North", kwh:62433, color:"#22d47a"},
+  {name:"South", kwh:29518, color:"#4f9cf9"},
+  {name:"East",  kwh:53088, color:"#fbbf24"},
+  {name:"West",  kwh:18239, color:"#a78bfa"},
+];
+const REGION_TOTAL = REGIONS.reduce((s,r)=>s+r.kwh,0);
+
+// Chart defaults
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+Chart.defaults.font.size = 10;
+const GRID = 'rgba(255,255,255,0.05)';
+const TT = {
+  backgroundColor:'rgba(8,20,40,0.92)',
+  borderColor:'rgba(255,255,255,0.1)',
+  borderWidth:1,
+  titleColor:'#e8f0fe',
+  bodyColor:'#94a3b8',
+  padding:10, cornerRadius:8, displayColors:true
+};
+
+let charts = {};
+
+function destroyAll() {
+  Object.values(charts).forEach(c => { try{c.destroy();}catch(e){} });
+  charts = {};
+}
+
+function buildCharts(INVERTERS, daily) {
+  destroyAll();
+  const totalKWH = INVERTERS.reduce((s,i)=>s+i.kwh, 0);
+  const CURTAILMENT = daily.map(d => ({
+    date:d.date, actual:d.kwh,
+    loss:Math.max(0, Math.round(d.kwh*(100/d.pr)*0.92 - d.kwh))
+  }));
+
+  // 1. Daily Generation
+  charts.daily = new Chart(document.getElementById('dailyGenChart'), {
+    type:'bar',
+    data:{
+      labels: daily.map(d=>d.date),
+      datasets:[
+        {
+          label:'Actual Generation (kWh)',
+          data: daily.map(d=>d.kwh),
+          backgroundColor: daily.map(d=>d.kwh<5000?'rgba(251,191,36,0.65)':'rgba(34,212,122,0.65)'),
+          borderColor: daily.map(d=>d.kwh<5000?'#fbbf24':'#22d47a'),
+          borderWidth:1, borderRadius:3, order:2
+        },
+        {
+          label:'Expected Generation (kWh)',
+          data: daily.map(d=>Math.round(d.kwh*(100/d.pr)*0.95)),
+          type:'line',
+          borderColor:'#4f9cf9', backgroundColor:'transparent',
+          borderWidth:2, pointRadius:3, pointBackgroundColor:'#4f9cf9',
+          tension:0.3, order:1
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:true,position:'top',labels:{boxWidth:9,padding:12,font:{size:9}}}, tooltip:TT },
+      scales:{
+        x:{grid:{color:GRID},ticks:{maxRotation:45,font:{size:9}}},
+        y:{grid:{color:GRID},ticks:{callback:v=>(v/1000).toFixed(1)+'K'}}
+      }
+    }
+  });
+
+  // 2. PR Trend
+  charts.pr = new Chart(document.getElementById('prTrendChart'), {
+    type:'line',
+    data:{
+      labels: daily.map(d=>d.date),
+      datasets:[
+        {
+          label:'PR (%)', data: daily.map(d=>d.pr),
+          borderColor:'#4f9cf9', backgroundColor:'rgba(79,156,249,0.06)',
+          borderWidth:2, pointRadius:3,
+          pointBackgroundColor: daily.map(d=>d.pr<75?'#f87171':d.pr<80?'#fbbf24':'#22d47a'),
+          tension:0.3, fill:true
+        },
+        {label:'Good (≥85%)',data:daily.map(()=>85),borderColor:'rgba(34,212,122,0.4)',borderWidth:1,borderDash:[5,4],pointRadius:0,fill:false},
+        {label:'Avg (75-85%)',data:daily.map(()=>75),borderColor:'rgba(251,191,36,0.4)',borderWidth:1,borderDash:[5,4],pointRadius:0,fill:false},
+        {label:'Poor (<75%)',data:daily.map(()=>65),borderColor:'rgba(248,113,113,0.3)',borderWidth:1,borderDash:[5,4],pointRadius:0,fill:false},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',labels:{boxWidth:9,padding:10,font:{size:9}}},
+        tooltip:TT
+      },
+      scales:{
+        x:{grid:{color:GRID},ticks:{maxRotation:45,font:{size:9}}},
+        y:{min:50,max:90,grid:{color:GRID},ticks:{callback:v=>v+'%'}}
+      }
+    }
+  });
+
+  // 3. Inverter Bar
+  const sortedInv = [...INVERTERS].sort((a,b)=>b.kwh-a.kwh);
+  charts.invBar = new Chart(document.getElementById('invBarChart'), {
+    type:'bar',
+    data:{
+      labels: sortedInv.map(i=>i.name),
+      datasets:[
+        {
+          label:'Actual Generation (kWh)',
+          data: sortedInv.map(i=>i.kwh),
+          backgroundColor: sortedInv.map(i=>i.pr>=85?'rgba(34,212,122,0.65)':i.pr>=70?'rgba(79,156,249,0.65)':'rgba(251,191,36,0.65)'),
+          borderColor: sortedInv.map(i=>i.pr>=85?'#22d47a':i.pr>=70?'#4f9cf9':'#fbbf24'),
+          borderWidth:1, borderRadius:4
+        },
+        {
+          label:'Expected Generation (kWh)',
+          data: sortedInv.map(i=>Math.round(i.kwh*1.15)),
+          backgroundColor:'rgba(148,163,184,0.15)',
+          borderColor:'rgba(148,163,184,0.5)',
+          borderWidth:1, borderRadius:4
+        }
+      ]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{boxWidth:9,padding:10,font:{size:9}}},tooltip:TT},
+      scales:{
+        x:{grid:{color:GRID},ticks:{callback:v=>(v/1000).toFixed(0)+'K'}},
+        y:{grid:{display:false},ticks:{font:{size:9}}}
+      }
+    }
+  });
+
+  // 4. Downtime Pie
+  const dtColors = ['#4f9cf9','#fbbf24','#22d47a','#a78bfa'];
+  const dtData = [
+    {label:'Site B (35.7%)', val:12.7, color:'#4f9cf9'},
+    {label:'Site C (27.5%)', val:9.8,  color:'#fbbf24'},
+    {label:'ASU Farmers (21.3%)', val:7.6, color:'#22d47a'},
+    {label:'Site A (15.5%)', val:5.5,  color:'#a78bfa'},
+  ];
+  charts.dtPie = new Chart(document.getElementById('downtimePieChart'), {
+    type:'doughnut',
+    data:{
+      labels: dtData.map(d=>d.label),
+      datasets:[{data:dtData.map(d=>d.val), backgroundColor:dtData.map(d=>d.color+'BB'), borderColor:dtData.map(d=>d.color), borderWidth:1.5}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'60%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{...TT, callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} hrs`}}
+      }
+    }
+  });
+  // Custom legend
+  const dl = document.getElementById('downtimeLegend');
+  dl.innerHTML = dtData.map(d=>`
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:7px;">
+      <div style="width:9px;height:9px;border-radius:50%;background:${d.color};flex-shrink:0;"></div>
+      <div style="font-size:9px;color:#94a3b8;line-height:1.3;">${d.label}</div>
+    </div>
+  `).join('');
+  // Total in center
+  setTimeout(()=>{
+    const canvas = document.getElementById('downtimePieChart');
+    const ctx = canvas.getContext('2d');
+    const cx = canvas.width/2, cy = canvas.height/2;
+    ctx.save();
+    ctx.fillStyle = '#e8f0fe';
+    ctx.font = 'bold 14px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('35.6', cx, cy-2);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px Space Grotesk, sans-serif';
+    ctx.fillText('hrs TOTAL', cx, cy+11);
+    ctx.restore();
+  }, 200);
+
+  // 5. Curtailment
+  charts.curtail = new Chart(document.getElementById('curtailChart'), {
+    type:'bar',
+    data:{
+      labels: CURTAILMENT.map(d=>d.date),
+      datasets:[
+        {label:'Actual (kWh)', data:CURTAILMENT.map(d=>d.actual), backgroundColor:'rgba(34,212,122,0.6)', borderColor:'#22d47a', borderWidth:1, borderRadius:2},
+        {label:'Curtailment Loss', data:CURTAILMENT.map(d=>d.loss), backgroundColor:'rgba(248,113,113,0.6)', borderColor:'#f87171', borderWidth:1, borderRadius:2}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{boxWidth:9,padding:10,font:{size:9}}},tooltip:TT},
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{maxRotation:45,font:{size:8}}},
+        y:{stacked:true,grid:{color:GRID},ticks:{callback:v=>(v/1000).toFixed(1)+'K'}}
+      }
+    }
+  });
+
+  // 6. Doughnut (Generation Share)
+  const pieColors = ['#22d47a','#4f9cf9','#fbbf24','#a78bfa','#f87171','#2dd4bf','#f97316','#06b6d4','#84cc16','#ec4899','#8b5cf6','#fbbf24'];
+  charts.pie = new Chart(document.getElementById('pieChart'), {
+    type:'doughnut',
+    data:{
+      labels: INVERTERS.map(i=>i.name),
+      datasets:[{data:INVERTERS.map(i=>i.kwh), backgroundColor:pieColors.map(c=>c+'BB'), borderColor:pieColors, borderWidth:1.5}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'52%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{...TT,callbacks:{label:ctx=>` ${ctx.label}: ${(ctx.parsed/1000).toFixed(1)} MWh (${(ctx.parsed/totalKWH*100).toFixed(1)}%)`}}
+      }
+    }
+  });
+
+  // 7. Scatter
+  const scatterData = daily.map(d=>({x:parseFloat((d.kwh/163278*1000).toFixed(1)),y:d.kwh,pr:d.pr}));
+  charts.scatter = new Chart(document.getElementById('scatterChart'), {
+    type:'scatter',
+    data:{
+      datasets:[
+        {label:'High PR (≥80%)', data:scatterData.filter(d=>d.pr>=80).map(d=>({x:d.x,y:d.y})), backgroundColor:'rgba(34,212,122,0.65)', borderColor:'#22d47a', pointRadius:5, pointHoverRadius:7},
+        {label:'Mid PR (65-80%)', data:scatterData.filter(d=>d.pr>=65&&d.pr<80).map(d=>({x:d.x,y:d.y})), backgroundColor:'rgba(251,191,36,0.65)', borderColor:'#fbbf24', pointRadius:5, pointHoverRadius:7},
+        {label:'Low PR (<65%)', data:scatterData.filter(d=>d.pr<65).map(d=>({x:d.x,y:d.y})), backgroundColor:'rgba(248,113,113,0.65)', borderColor:'#f87171', pointRadius:7, pointHoverRadius:9},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:ctx=>` Gen: ${ctx.parsed.y.toFixed(0)} kWh | Irr: ${ctx.parsed.x.toFixed(1)}`}}},
+      scales:{
+        x:{title:{display:true,text:'Relative Irradiation Index',color:'#64748b',font:{size:9}},grid:{color:GRID}},
+        y:{title:{display:true,text:'Generation (kWh)',color:'#64748b',font:{size:9}},grid:{color:GRID},ticks:{callback:v=>(v/1000).toFixed(1)+'K'}}
+      }
+    }
+  });
+}
+
+function buildRegionBars(INVERTERS) {
+  const totals = {};
+  INVERTERS.forEach(inv => {
+    if (!totals[inv.region]) totals[inv.region] = {kwh:0, color:''};
+    totals[inv.region].kwh += inv.kwh;
+  });
+  const regionColors = {North:'#22d47a', South:'#4f9cf9', East:'#fbbf24', West:'#a78bfa'};
+  const maxKWH = Math.max(...Object.values(totals).map(r=>r.kwh));
+  const container = document.getElementById('regionBars');
+  const regions = Object.entries(totals).sort((a,b)=>b[1].kwh-a[1].kwh);
+  container.innerHTML = regions.map(([name, data])=>`
+    <div class="r-row">
+      <div class="r-lbl">${name}</div>
+      <div class="r-track"><div class="r-fill" style="width:${(data.kwh/maxKWH*100).toFixed(1)}%;background:${regionColors[name]||'#22d47a'};"></div></div>
+      <div class="r-val">${(data.kwh/1000).toFixed(1)}K</div>
+    </div>
+  `).join('');
+}
+
+function buildPlantTable(filter) {
+  const tbody = document.getElementById('plantSummaryBody');
+  let plants = PLANT_SUMMARY;
+  if (filter && filter !== 'All') plants = plants.filter(p=>p.name===filter);
+  const totals = plants.reduce((acc,p)=>({kwh:acc.kwh+p.kwh, revloss:acc.revloss+p.revloss, downtime:acc.downtime+p.downtime}),{kwh:0,revloss:0,downtime:0});
+  tbody.innerHTML = plants.map(p=>`
+    <tr>
+      <td style="font-weight:600;">${p.name}</td>
+      <td>${p.kwh.toLocaleString()}</td>
+      <td style="color:${p.pr>=80?'#22d47a':p.pr>=70?'#fbbf24':'#f87171'};font-weight:700;">${p.pr}%</td>
+      <td style="color:${p.avail>=95?'#22d47a':'#fbbf24'};">${p.avail}%</td>
+      <td style="color:${p.downtime>0?'#f87171':'#22d47a'};">${p.downtime}</td>
+      <td style="color:${p.revloss>100000?'#f87171':'#fbbf24'};">₹${p.revloss.toLocaleString()}</td>
+    </tr>
+  `).join('') + `
+    <tr class="total-row">
+      <td>Total</td>
+      <td>${totals.kwh.toLocaleString()}</td>
+      <td>—</td><td>—</td>
+      <td style="color:#f87171;">${totals.downtime}</td>
+      <td style="color:#f87171;">₹${totals.revloss.toLocaleString()}</td>
+    </tr>
+  `;
+}
+
+function buildInvTable(INVERTERS) {
+  const totalKWH = INVERTERS.reduce((s,i)=>s+i.kwh,0);
+  const tbody = document.getElementById('invTableBody');
+  tbody.innerHTML = INVERTERS.map(inv=>{
+    const prColor = inv.pr>=85?'#22d47a':inv.pr>=70?'#fbbf24':'#f87171';
+    const statusClass = inv.downtime>0?'warn':inv.pr<70?'bad':'good';
+    const statusText = inv.downtime>0?'Partial':inv.pr<70?'Low PR':'Normal';
+    const share = ((inv.kwh/totalKWH)*100).toFixed(1);
+    return `<tr>
+      <td style="font-weight:600;">${inv.name}</td>
+      <td>${inv.kwh.toLocaleString()} <span style="color:#475569;font-size:9px;">(${share}%)</span></td>
+      <td>${inv.avg_kw.toFixed(1)} kW</td>
+      <td style="color:${prColor};font-weight:700;">${inv.pr.toFixed(1)}%</td>
+      <td><div class="pr-bar"><div class="pr-track"><div class="pr-fill" style="width:${Math.min(inv.pr,100)}%;background:${prColor};"></div></div><span style="font-size:9px;color:#475569;min-width:28px;">${inv.pr.toFixed(0)}%</span></div></td>
+      <td style="color:${inv.downtime>0?'#f87171':'#22d47a'};">${inv.downtime}d</td>
+      <td><span class="sdot ${statusClass}"></span>${statusText}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateKPIs(INVERTERS, plant) {
+  const totalKWH = INVERTERS.reduce((s,i)=>s+i.kwh,0);
+  const avgPR = (INVERTERS.reduce((s,i)=>s+i.pr,0)/INVERTERS.length).toFixed(1);
+  const totalDown = INVERTERS.reduce((s,i)=>s+i.downtime,0);
+  const avail = (((30*INVERTERS.length - totalDown) / (30*INVERTERS.length))*100).toFixed(1);
+  document.getElementById('kpi-gen').innerHTML = `${(totalKWH/1000).toFixed(2)}<sup>MWh</sup>`;
+  document.getElementById('kpi-pr').innerHTML = `${avgPR}<sup>%</sup>`;
+  document.getElementById('kpi-avail').innerHTML = `${avail}<sup>%</sup>`;
+  const cuf = (totalKWH/(1250*30*24)*100).toFixed(2);
+  document.getElementById('kpi-cuf').innerHTML = `${cuf}<sup>%</sup>`;
+}
+
+function updateActiveFilters() {
+  const plant = document.getElementById('filterPlant').value;
+  const region = document.getElementById('filterRegion').value;
+  const inv = document.getElementById('filterInverter').value;
+  const container = document.getElementById('activeFilters');
+  const badges = [
+    {label: plant === 'All' ? 'All Plants' : plant, active: plant !== 'All'},
+    {label: region === 'All' ? 'All Regions' : region, active: region !== 'All'},
+    {label: inv === 'All' ? 'All Inverters' : inv, active: inv !== 'All'},
+    {label: 'March 2026', active: false},
+  ];
+  container.innerHTML = `<span style="font-size:10px;color:var(--text3);">Active:</span>` +
+    badges.map(b=>`<div class="af-badge ${b.active?'active':''}">${b.label}</div>`).join('');
+}
+
+function applyFilters() {
+  const plant = document.getElementById('filterPlant').value;
+  const region = document.getElementById('filterRegion').value;
+  const inv = document.getElementById('filterInverter').value;
+
+  let filtered = [...ALL_INVERTERS];
+  if (plant !== 'All') filtered = filtered.filter(i=>i.plant===plant);
+  if (region !== 'All') filtered = filtered.filter(i=>i.region===region);
+  if (inv !== 'All') filtered = filtered.filter(i=>i.name===inv);
+
+  updateKPIs(filtered, plant);
+  buildCharts(filtered, DAILY);
+  buildRegionBars(filtered);
+  buildPlantTable(plant);
+  buildInvTable(filtered);
+  updateActiveFilters();
+}
+
+// Init
+applyFilters();
+</script>
+</body>
+</html>
